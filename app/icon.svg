@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Tiger Security">
+  <rect width="48" height="48" fill="#0A0A0A" />
+  <g fill="#F4F2EC">
+    <path d="M0 6 H18 V12 H12 V36 H6 V12 H0 Z" transform="translate(3 3) scale(0.875)" />
+    <path d="M24 6 H42 V12 H30 V18 H42 V36 H24 V30 H36 V24 H24 V6 Z" transform="translate(3 3) scale(0.875)" />
+  </g>
+</svg>
