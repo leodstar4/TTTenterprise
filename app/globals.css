@@ -52,6 +52,115 @@ body {
   font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Seleccion de texto con los colores de marca */
+::selection {
+  background-color: var(--color-ink);
+  color: var(--color-paper);
+}
+
+/*
+  Utilidades visuales de "ingenieria". Solo derivan de los tokens de color;
+  ninguna pinta el acento en superficies grandes.
+*/
+
+/* Reticula tecnica de fondo (lineas finas cada 64px), desvanecida en bordes */
+@utility bg-grid {
+  background-image:
+    linear-gradient(to right, var(--grid-color, var(--color-line)) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-color, var(--color-line)) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+@utility bg-grid-fade {
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black 30%, transparent 75%);
+}
+
+/* Patron de puntos para superficies oscuras */
+@utility bg-dots {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--color-paper) 14%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+}
+
+/* Grano de pelicula muy sutil (ruido SVG inline) para romper el plano digital */
+@utility grain {
+  position: relative;
+  isolation: isolate;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}
+
+/* Contorno de texto para el wordmark gigante del pie */
+@utility text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--outline-color, var(--color-ink));
+}
+
+/* Marquee continuo: el contenido se duplica y se desplaza el 50% */
+@keyframes marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@utility animate-marquee {
+  animation: marquee 40s linear infinite;
+}
+
+/* Linea de escaneo que recorre la consola del hero */
+@keyframes scan {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(1200%);
+  }
+}
+
+@utility animate-scan {
+  animation: scan 5s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+/* Cursor parpadeante de terminal */
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@utility animate-blink {
+  animation: blink 1s steps(1) infinite;
+}
+
+/* Pulso de estado "en linea" */
+@keyframes ping-soft {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  80%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@utility animate-ping-soft {
+  animation: ping-soft 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
 /* Respeta prefers-reduced-motion: sin scroll suave ni transiciones de entrada */
 @media (prefers-reduced-motion: reduce) {
   html {

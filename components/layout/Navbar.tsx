@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { Monogram } from "@/components/brand/Monogram";
 import { Button } from "@/components/ui/Button";
 import { EASE_PREMIUM } from "@/components/motion/motion";
@@ -26,6 +26,43 @@ export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const [active, setActive] = useState<string | null>(null);
+
+  // Barra de progreso de lectura (escala horizontal con spring).
+  const { scrollYProgress } = useScroll();
+  const progress = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 30,
+    restDelta: 0.001,
+  });
+
+  // Seccion activa: la que cruza la franja central del viewport.
+  useEffect(() => {
+    const sections = NAV_LINKS.map((link) =>
+      document.getElementById(link.href.slice(1))
+    ).filter((el): el is HTMLElement => el !== null);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) setActive(`#${entry.target.id}`);
+        }
+      },
+      { rootMargin: "-45% 0px -50% 0px" }
+    );
+    sections.forEach((section) => observer.observe(section));
+    const top = document.getElementById("top");
+    const topObserver = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) setActive(null);
+      },
+      { rootMargin: "-45% 0px -50% 0px" }
+    );
+    if (top) topObserver.observe(top);
+    return () => {
+      observer.disconnect();
+      topObserver.disconnect();
+    };
+  }, []);
 
   // Estado compacto tras pasar el umbral de scroll.
   useEffect(() => {
@@ -107,16 +144,20 @@ export function Navbar() {
   }, [menuOpen]);
 
   return (
-    <motion.header
-      className="fixed inset-x-0 top-0 z-50"
-      initial={false}
-      animate={{
-        backgroundColor: compact ? "var(--color-paper)" : "transparent",
-        borderBottomColor: compact ? "var(--color-line)" : "transparent",
-      }}
-      transition={{ duration: 0.4, ease: EASE_PREMIUM }}
-      style={{ borderBottomWidth: 1, borderBottomStyle: "solid" }}
+    <header
+      className={`fixed inset-x-0 top-0 z-50 border-b transition-[background-color,border-color,backdrop-filter] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        compact || menuOpen
+          ? "border-line bg-paper/80 backdrop-blur-xl backdrop-saturate-150"
+          : "border-transparent bg-transparent"
+      }`}
     >
+      <motion.div
+        aria-hidden="true"
+        style={reduce ? { scaleX: 0 } : { scaleX: progress }}
+        className={`absolute inset-x-0 bottom-[-1px] h-px origin-left bg-ink transition-opacity duration-500 ${
+          compact ? "opacity-100" : "opacity-0"
+        }`}
+      />
       <motion.div
         className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 sm:px-8 lg:px-10"
         initial={false}
@@ -137,22 +178,40 @@ export function Navbar() {
 
         <nav
           aria-label="Principal"
-          className="hidden items-center gap-8 md:flex"
+          className="hidden items-center gap-1 rounded-full border border-line/80 bg-paper/60 p-1 backdrop-blur-sm md:flex"
         >
-          {NAV_LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              onClick={(event) => handleNavClick(event, link.href)}
-              className="rounded-xs font-mono text-xs font-medium uppercase tracking-[0.14em] text-smoke outline-none transition-colors hover:text-ink focus-visible:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
-            >
-              {link.label}
-            </a>
-          ))}
+          {NAV_LINKS.map((link) => {
+            const isActive = active === link.href;
+            return (
+              <a
+                key={link.href}
+                href={link.href}
+                onClick={(event) => handleNavClick(event, link.href)}
+                aria-current={isActive ? "location" : undefined}
+                className={`relative isolate rounded-full px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper ${
+                  isActive ? "text-paper" : "text-smoke hover:text-ink"
+                }`}
+              >
+                {isActive ? (
+                  <motion.span
+                    layoutId="nav-active"
+                    aria-hidden="true"
+                    transition={
+                      reduce
+                        ? { duration: 0 }
+                        : { type: "spring", stiffness: 380, damping: 32 }
+                    }
+                    className="absolute inset-0 -z-10 rounded-full bg-ink"
+                  />
+                ) : null}
+                {link.label}
+              </a>
+            );
+          })}
         </nav>
 
         <div className="hidden md:block">
-          <Button href="#contacto" variant="primary">
+          <Button href="#contacto" variant="primary" arrow>
             Hablemos
           </Button>
         </div>
@@ -211,7 +270,7 @@ export function Navbar() {
           </div>
         </div>
       ) : null}
-    </motion.header>
+    </header>
   );
 }
 
